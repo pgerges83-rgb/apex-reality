@@ -21,3 +21,4 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_cloud_beta.py
       - run: python tests/production_cors.py
+      - run: python tests/production_pwa.py

@@ -9,6 +9,8 @@ with tempfile.TemporaryDirectory() as temp:
     d=Path(temp)
     for name in ['index.html','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','local-ai.mjs','pretrained.mjs','cloud-client.mjs','cloud-config.mjs']:
         shutil.copy(root/name,d/name)
+    # Test fail-closed as a fixture, then a fake provider; never alter the release config.
+    (d/'cloud-config.mjs').write_text("export const CLOUD_ENDPOINT='';export const CLOUD_PAIRING_URL='';")
     server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=temp))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     url=f"http://127.0.0.1:{server.server_port}/"
@@ -68,6 +70,6 @@ with tempfile.TemporaryDirectory() as temp:
             assert page.locator('#cloudcode').input_value()==''
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
             browser.close()
-            print('PASS: disabled candidate, consent, token clearing, actual client network shape, context, erase, disconnect, no persistent token, mobile layout (mock provider fixture only)')
+            print('PASS: disabled configuration, consent, token clearing, actual client network shape, context, erase, disconnect, no persistent token, mobile layout (mock provider fixture only)')
     finally:
         server.shutdown()

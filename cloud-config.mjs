@@ -1,4 +1,3 @@
-// Only set to the exact verified production HTTPS API after publish and live tests.
-// An empty endpoint keeps the cloud UI disabled; no discoverable key is embedded.
-export const CLOUD_ENDPOINT = '';
-export const CLOUD_PAIRING_URL = '';
+// Exact verified production cloud endpoint. No secret is embedded.
+export const CLOUD_ENDPOINT = 'https://everymind-cloud-pilot-095b66c5.floot.app/_api/cloud-chat';
+export const CLOUD_PAIRING_URL = 'https://everymind-cloud-pilot-095b66c5.floot.app/';
