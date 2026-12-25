@@ -1,1 +1,24 @@
-const CACHE='apex-v13',ASSETS=['./','./index.html','./data.js','./local.js','./register.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('apex-')&&k!==CACHE).map(k=>caches.delete(k))))));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===self.location.origin)e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))) });
+const CACHE='everymind-shell-v32-apex-reality';
+const root=new URL('./',self.registration.scope);
+const assets=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./local-ai.mjs','./pretrained.mjs'];
+const shell=new Set(assets.map(p=>new URL(p,root).href));
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE);
+ await cache.addAll(assets.map(p=>new Request(new URL(p,root),{cache:'reload'})));
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',event=>{
+ const req=event.request, url=new URL(req.url);
+ if(req.method!=='GET'||url.origin!==root.origin||!url.pathname.startsWith(root.pathname))return;
+ if(req.mode==='navigate') {
+  event.respondWith((async()=>{
+   try{return await fetch(req,{cache:'no-store'});}catch(err){
+    const cached=await (await caches.open(CACHE)).match(new URL('./',root));
+    if(cached)return cached;throw err;
+   }
+  })());
+ } else if(shell.has(url.href)) {
+  event.respondWith((async()=>{const cache=await caches.open(CACHE);return (await cache.match(req))||fetch(req);})());
+ }
+});
