@@ -1,6 +1,6 @@
-const CACHE='everymind-shell-v32-apex-reality';
+const CACHE='everymind-shell-v34-apex-reality';
 const root=new URL('./',self.registration.scope);
-const assets=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./local-ai.mjs','./pretrained.mjs'];
+const assets=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./local-ai.mjs','./pretrained.mjs','./cloud-client.mjs','./cloud-config.mjs'];
 const shell=new Set(assets.map(p=>new URL(p,root).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
