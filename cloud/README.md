@@ -12,7 +12,7 @@ No real AI call or billing change is made by the tests.
   no provider-response storage request, no prompts in gateway logs.
   Provider retention policies still apply: explain them before beta access.
 - Server-selected models and max 512 output tokens; fail closed and no retries.
-- Durable PostgreSQL global one-time budget: fixed maximum $4.00 in reservations,
+- Durable PostgreSQL global one-time budget, with an execute-only reservation function: fixed maximum $4.00 in reservations,
   $0.02 normal and $0.08 deep reservations; these are conservative engineering
   allocations, not measured actual costs. The runtime never replenishes the row
   and never refunds failed requests. Rate limit is six admissions per minute.
@@ -22,7 +22,7 @@ No real AI call or billing change is made by the tests.
 Node >=22: `npm test` executes non-billable local security/contract tests with
 provider stubs. Run `npm install --ignore-scripts` then
 `TEST_DATABASE_URL=... npm run test:postgres` only against a disposable test
-database: this test DROPS the budget table. Never use a production database.
+database named everymind_test: this test creates a table and a disposable runtime role. Never use a production database; it refuses other database names.
 
 ## Activation gates (all currently pending unless documented by evidence)
 1. Execute PostgreSQL integration test and verify database role permissions,
@@ -35,7 +35,7 @@ database: this test DROPS the budget table. Never use a production database.
    ceiling is $10 including hosting, fees and taxes, with an initial $5 ceiling.
    Provider credit cutoffs may lag; the conservative app budget is an additional
    safeguard, not a verified hard billing limit until the gates above pass.
-4. Use least-privilege database role and dedicated TLS-protected HTTPS beta host.
+4. Grant only EXECUTE on the reservation function to a least-privilege database role; verify no direct table access. Use a dedicated TLS-protected HTTPS beta host.
    Set secret environment variables in the host, not in source. Provision budget
    row manually once with a fixed expiry and cap within the authorized ceiling.
 5. Verify disabled HTTP mode and then run a small authenticated AI conversation

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createGateway,openAIProvider,MODES,MAX_BODY,MAX_OUTPUT} from './gateway.mjs';
-import {postgresReserve,RESERVE_SQL,PILOT_ID} from './ledger.mjs';
+import {postgresReserve,RESERVE_SQL} from './ledger.mjs';
 const token='A'.repeat(43), hash=createHash('sha256').update(token).digest('hex');
 const origin='https://pgerges83-rgb.github.io';
 const input={mode:'normal',cloudConsent:true,messages:[{role:'user',content:'Hello'}]};
@@ -99,10 +99,10 @@ test('incomplete or non-OK upstream is never passed off as an answer',async()=>{
   }
 });
 test('postgres adapter uses atomic parameterized update and validates reservation amount',async()=>{
-  let args;const reserve=postgresReserve({query:async(...x)=>{args=x;return {rowCount:1};}});
+  let args;const reserve=postgresReserve({query:async(...x)=>{args=x;return {rowCount:1,rows:[{admitted:true}]};}});
   assert.equal(await reserve(MODES.normal.reserve),true);
-  assert.deepEqual(args,[RESERVE_SQL,[MODES.normal.reserve,PILOT_ID,4000000]]);
-  assert.match(RESERVE_SQL,/reserved_microusd<=cap_microusd-\$1/);
+  assert.deepEqual(args,[RESERVE_SQL,[MODES.normal.reserve]]);
+  assert.match(RESERVE_SQL,/everymind_reserve/);
   await assert.rejects(()=>reserve(1));
 });
 test('preflight allows exact origin, health is not a paid request',async()=>{
