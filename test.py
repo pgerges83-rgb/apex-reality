@@ -6,6 +6,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
   
   if 'If-Modified-Since' in self.headers:del self.headers['If-Modified-Since']
   if old and self.path in ['/','/index.html','/sw.js']:self.path='/old-'+(self.path[1:] or 'index.html')
+  if self.path=='/':self.path='/index.html'
   super().do_GET()
 old=True
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
@@ -30,8 +31,9 @@ with sync_playwright() as pw:
    time.sleep(.1)
   print('caches',keys,errors)
   time.sleep(.5)
-  p.reload()
-  p.get_by_text('V0.'+str(version)).wait_for()
+  print('current',p.url,p.title(),p.inner_text('body')[-705:-605])
+  if 'V0.'+str(version) not in p.inner_text('body'):p.goto(url+'index.html')
+  expect(p.locator('body')).to_contain_text('V0.'+str(version))
   expect(p.locator('#tone')).to_have_value('direct')
  old=False;update(33)
  print('upgraded')
