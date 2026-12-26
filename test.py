@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 import http.server,threading,os,json
 class Handler(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -19,8 +19,8 @@ with sync_playwright() as pw:
  p.evaluate("""localStorage.setItem('everymind.preferences',JSON.stringify({remember:true,tone:'direct'}))""")
  def update(version):
   p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)")
-  p.wait_for_function("document.body.innerText.includes('V0.'+%d)"%version)
-  p.wait_for_function("document.querySelector('#tone').value==='direct'")
+  p.get_by_text('V0.'+str(version)).wait_for()
+  expect(p.locator('#tone')).to_have_value('direct')
  old=False;update(33)
  print('upgraded')
  calls=[]
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
  p.check('#cloudconsent')
  for i in range(20):
   btn=buttons.nth(i);name=btn.inner_text();btn.tap();assert len(calls)==i
-  p.click('#send');p.wait_for_function('pending.size===0')
+  p.click('#send');expect(p.locator('#results article').first).to_contain_text('Failed to fetch')
   assert calls[-1]['messages']==[{'role':'user','content':'Topic: '+name+'\ntest draft'}]
   assert p.input_value('#question')=='test draft'
  assert len(calls)==20 and not errors,errors
