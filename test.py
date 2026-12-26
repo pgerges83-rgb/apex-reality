@@ -4,6 +4,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
  def do_GET(self):
   
+  if 'If-Modified-Since' in self.headers:del self.headers['If-Modified-Since']
   if old and self.path in ['/','/index.html','/sw.js']:self.path='/old-'+(self.path[1:] or 'index.html')
   super().do_GET()
 old=True
@@ -18,7 +19,18 @@ with sync_playwright() as pw:
  p.goto(url);p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
  p.evaluate("""localStorage.setItem('everymind.preferences',JSON.stringify({remember:true,tone:'direct'}))""")
  def update(version):
-  p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)")
+  try:p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)")
+  except Exception as e:print(e)
+  import time
+  for attempt in range(30):
+   try:
+    keys=p.evaluate("caches.keys()")
+    if version==32 or any('v35' in k for k in keys): break
+   except Exception:pass
+   time.sleep(.1)
+  print('caches',keys,errors)
+  time.sleep(.5)
+  p.reload()
   p.get_by_text('V0.'+str(version)).wait_for()
   expect(p.locator('#tone')).to_have_value('direct')
  old=False;update(33)
