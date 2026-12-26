@@ -1,0 +1,20 @@
+name: Mobile category regression
+on: 
+  push:
+    branches: [everymind/verify-033-topics]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - run: |
+          git show 93238cf1140f34c3fbe5e81824f50c62e09f99ee:index.html > old-index.html
+          git show 93238cf1140f34c3fbe5e81824f50c62e09f99ee:sw.js > old-sw.js
+          pip install playwright
+          python -u test.py
