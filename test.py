@@ -39,8 +39,11 @@ with sync_playwright() as pw:
  p.tap('#send')
  assert not requests and not p.is_checked('#cloudconsent')
  p.check('#cloudconsent')
- p.tap('#send')
+ with p.expect_request('**/_api/cloud-chat') as req:
+  p.tap('#send')
  expect(p.locator('#results article')).to_be_visible()
+ expect(p.locator('#cloudcode')).to_be_disabled()
+ expect(p.locator('#results article')).not_to_contain_text('thinking')
  assert requests and all(x.endswith('/_api/cloud-chat') for x in requests),requests
  assert p.input_value('#question')=='draft'
  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
