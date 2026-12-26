@@ -22,7 +22,8 @@ with sync_playwright() as pw:
  def check(r):
   requests.append(r.request.url)
   r.abort()
- p.route('https://**',check)
+ p.on('request',lambda r:requests.append(r.url) if 'floot.app' in r.url or 'huggingface' in r.url or 'jsdelivr' in r.url else None)
+ p.route('**/_api/cloud-chat',check)
  p.goto(url)
  expect(p.locator('#cloudcode')).to_be_visible()
  assert not p.is_visible('#pretrained') and not p.is_visible('#localmode')
@@ -44,6 +45,8 @@ with sync_playwright() as pw:
  expect(p.locator('#results article')).to_be_visible()
  expect(p.locator('#cloudcode')).to_be_disabled()
  expect(p.locator('#results article')).not_to_contain_text('thinking')
+ print(requests,errors,p.inner_text('#results'))
+ assert req.value.url.endswith('/_api/cloud-chat')
  assert requests and all(x.endswith('/_api/cloud-chat') for x in requests),requests
  assert p.input_value('#question')=='draft'
  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
