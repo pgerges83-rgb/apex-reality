@@ -58,3 +58,48 @@ with sync_playwright() as pw:
   assert not p.is_visible('#pretrained')
  assert not errors,errors
  print('iPhone WebKit passed')
+
+# Exercise actual worker replacement, offline shell and rollback on the same origin.
+import subprocess
+for name in ['index.html','sw.js']:
+ with open('old-'+name,'wb') as out:
+  subprocess.run(['git','show','b42f8892b8d357f627b0b207998a2fccd12fc4d6:'+name],stdout=out,check=True)
+with sync_playwright() as pw:
+ b=pw.webkit.launch()
+ ctx=b.new_context(**pw.devices['iPhone 13 Pro'])
+ p=ctx.new_page()
+ p.set_default_timeout(30000)
+ old=True
+ p.goto(url)
+ p.wait_for_function("navigator.serviceWorker.controller !== null")
+ def cached(version):
+  p.wait_for_function("v => caches.keys().then(keys => keys.includes('everymind-shell-v'+v+'-apex-reality'))",arg=version)
+ cached(35)
+ saved={'tone':'direct','remember':True,'adapt':False}
+ p.evaluate("(v)=>localStorage.setItem('everymind.preferences',JSON.stringify(v))",saved)
+ p.fill('#question','unsent upgrade draft')
+ def switch(to_old,version):
+  global old
+  old=to_old
+  p.evaluate("""() => { window.workerChanged=false; navigator.serviceWorker.addEventListener('controllerchange',()=>window.workerChanged=true,{once:true}); }""")
+  p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)")
+  p.wait_for_function("window.workerChanged === true")
+  cached(version)
+  assert p.input_value('#question')=='unsent upgrade draft'
+  assert p.evaluate("JSON.parse(localStorage.getItem('everymind.preferences'))")==saved
+ switch(False,36)
+ p.reload()
+ expect(p.locator('#cloudcode')).to_be_visible()
+ assert not p.is_visible('#pretrained')
+ ctx.set_offline(True)
+ p.reload()
+ expect(p.locator('#cloudcode')).to_be_visible()
+ assert not p.is_visible('#pretrained')
+ assert p.evaluate("JSON.parse(localStorage.getItem('everymind.preferences'))")==saved
+ ctx.set_offline(False)
+ p.fill('#question','unsent upgrade draft')
+ switch(True,35)
+ p.reload()
+ assert p.evaluate("JSON.parse(localStorage.getItem('everymind.preferences'))")==saved
+ print('Worker upgrade, offline reload and rollback passed')
+ b.close()
