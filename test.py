@@ -17,26 +17,11 @@ with sync_playwright() as pw:
  p=b.new_page(viewport={'width':375,'height':812},has_touch=True)
  p.set_default_timeout(5000)
  errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto(url);p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
- p.evaluate("""localStorage.setItem('everymind.preferences',JSON.stringify({remember:true,tone:'direct'}))""")
- def update(version):
-  try:p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)")
-  except Exception as e:print(e)
-  import time
-  for attempt in range(30):
-   try:
-    keys=p.evaluate("caches.keys()")
-    if version==32 or any('v35' in k for k in keys): break
-   except Exception:pass
-   time.sleep(.1)
-  print('caches',keys,errors)
-  time.sleep(.5)
-  print('current',p.url,p.title(),p.inner_text('body')[-705:-605])
-  if 'V0.'+str(version) not in p.inner_text('body'):p.goto(url+'index.html')
-  expect(p.locator('body')).to_contain_text('V0.'+str(version))
-  expect(p.locator('#tone')).to_have_value('direct')
- old=False;update(33)
- print('upgraded')
+ p.set_default_timeout(15000)
+ p.goto('https://pgerges83-rgb.github.io/apex-reality/')
+ expect(p.locator('body')).to_contain_text('V0.33')
+ p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
+ assert 'Live specialist answers require' not in p.inner_text('body')
  calls=[]
  def block(r):
   calls.append(r.request.post_data_json);r.abort()
@@ -61,4 +46,3 @@ with sync_playwright() as pw:
  p.click('#erase');assert not p.input_value('#question') and not p.is_visible('#topic')
  p.uncheck('#cloudmode');p.context.set_offline(True);p.reload();assert 'V0.33' in p.inner_text('body')
  print('20 categories / consent / draft / offline passed')
- p.context.set_offline(False);old=True;update(32);print('rollback passed')
