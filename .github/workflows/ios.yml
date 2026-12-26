@@ -7,12 +7,13 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: |
-          pip install playwright
-          playwright install --with-deps webkit
-          python -u test.py
+          fetch-depth: 0
+      - run: git cat-file -e b42f8892b8d357f627b0b207998a2fccd12fc4d6:index.html
+      - run: pip install playwright
+      - run: playwright install --with-deps webkit
+      - run: python -u test.py
